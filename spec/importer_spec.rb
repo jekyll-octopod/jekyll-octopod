@@ -160,6 +160,16 @@ RSpec.describe Jekyll::Octopod::Importer do
     expect(File.read(site('_posts/2026-09-06-video.md'))).not_to include('podlove_player')
   end
 
+  it "doesn't let an {% endraw %} in the shownotes switch Liquid back on" do
+    importer = described_class.new('https://example.com/feed.rss', File.join(@dir, 'site'), out: StringIO.new)
+    attack = "<p>notes</p>{% endraw %}<p>{{ site.email }}</p>{%- endraw -%}{%\n  endraw\n%}<p>{% raw %}more</p>"
+    body = importer.send(:post_body, attack, nil)
+    expect(body.scan(/\{%-?\s*endraw/).size).to eq(1)
+    rendered = Liquid::Template.parse(body).render('site' => { 'email' => 'secret@example.com' })
+    expect(rendered).not_to include('secret@example.com')
+    expect(rendered).to include('{{ site.email }}', '{% raw %}more')
+  end
+
   it 'writes feed markers only for formats present' do
     import
     expect(Dir.glob(site('episodes.*.rss')).map { |f| File.basename(f) }.sort).to eq(%w[episodes.m4a.rss episodes.mp3.rss])

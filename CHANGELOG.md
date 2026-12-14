@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.24.1 - 2026-12-14
+
+### Security
+
+Both issues need `octopod import` to read a feed whose author is not trusted, for example
+when migrating or mirroring someone else's podcast. Reported by
+[kta1kri](https://github.com/kta1kri).
+
+- `octopod import`: an episode's shownotes could escape the `{% raw %}` guard they're wrapped
+  in. An `{% endraw %}` in the feed's own text closed the guard early, and the rest ran as
+  Liquid at build time, so the feed could print `site.*` config values (deploy host, document
+  root, email) into the published page. Every spelling of `{% endraw %}` in imported shownotes
+  is now neutralised (`{%` becomes `{&#37;`, which still shows as `{%`). Posts imported with
+  0.23.0 or 0.24.0 aren't changed by updating: check their shownotes for `endraw`.
+- Episode feeds (jekyll-octopod-bulma 0.1.7, now required) and `general_feed.xml` printed
+  episode and podcast fields without XML escaping. An imported episode title could close its
+  `<item>` and add a new episode with an enclosure of the feed author's choosing to the
+  published feed. Title, subtitle, summary, author, duration, keywords, chapter titles,
+  contributors, image, enclosure URL, and the podcast's title, author, email, license,
+  subtitle and language are now escaped. `general_feed.xml` is copied into new sites, so
+  existing sites have to update their copy by hand (or via `octopod update`).
+
+### Fixed
+
+- Episode feeds listed an episode's tags run together; they're now separated by `, `.
+
 ## 0.24.0 - 2026-10-30
 
 ### Fixed

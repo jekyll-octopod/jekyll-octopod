@@ -51,6 +51,9 @@ module Jekyll
       # accounts - harmless on a demo site, wrong on a real imported one, so they get commented out.
       PLACEHOLDER_CONFIG_KEYS = %w[itunes_url fediverse_url].freeze
 
+      # The start of an {% endraw %} tag in any form Liquid's raw tag accepts as its end.
+      ENDRAW_TAG_START = /\{%(?=-?\s*endraw)/
+
       attr_reader :target, :warnings
 
       def initialize(source, target = nil, site_url: nil, limit: nil, force: false, download_enclosures: true,
@@ -389,6 +392,11 @@ module Jekyll
         return content if body.empty?
 
         body = "<div class=\"shownotes\">\n#{body}\n</div>" if body.match?(/<[a-z][^>]*>/i)
+        # An {% endraw %} in the feed's own shownotes would close the guard early and let the rest
+        # run as Liquid at build time (reading site.* into the page), so break every spelling of it
+        # Liquid would accept ({%- endraw -%}, line breaks inside the tag, ...). &#37; still shows as
+        # '%' in the rendered page.
+        body = body.gsub(ENDRAW_TAG_START, '{&#37;')
         content << "{% raw %}\n#{body}\n{% endraw %}\n"
       end
 
